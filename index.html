@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JKPDD Payment Receipt Generator</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f3f6fa;color:#17202a}
+  .wrap{max-width:1100px;margin:30px auto;padding:0 18px}
+  .header{background:#0b3d91;color:#fff;padding:22px 26px;border-radius:12px 12px 0 0}
+  .header h1{margin:0 0 6px;font-size:25px}
+  .header p{margin:0;opacity:.9}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;background:#fff;padding:24px;border-radius:0 0 12px 12px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+  label{display:block;font-weight:700;margin:0 0 7px;font-size:14px}
+  input,select{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:7px;font-size:15px}
+  .field{margin-bottom:15px}
+  .full{grid-column:1/-1}
+  .buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:5px}
+  button{border:0;border-radius:7px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer}
+  .primary{background:#0b3d91;color:white}
+  .secondary{background:#e8eef7;color:#17365d}
+  .danger{background:#f3d7d7;color:#8b1e1e}
+  .receipt-area{grid-column:1/-1;border-top:1px solid #e5e7eb;padding-top:24px}
+  .receipt{width:100%;max-width:760px;margin:auto;border:2px solid #1f2937;background:#fff;padding:24px}
+  .receipt-head{text-align:center;border-bottom:2px solid #1f2937;padding-bottom:14px}
+  .receipt-head h2{margin:7px 0 0;font-size:24px}
+  .receipt-head .department{font-size:17px;font-weight:800;letter-spacing:.3px;line-height:1.3}
+  .receipt-head .small{font-size:13px;margin-top:5px}
+  .success{text-align:center;color:#087443;font-weight:800;font-size:18px;margin:17px 0}
+  table{width:100%;border-collapse:collapse}
+  td{border:1px solid #cbd5e1;padding:10px}
+  td:first-child{width:42%;font-weight:700;background:#f8fafc}
+  .amount{font-size:20px;font-weight:800}
+  .note{font-size:12px;line-height:1.5;margin-top:17px;color:#374151}
+  .footer{text-align:center;border-top:1px solid #d1d5db;margin-top:18px;padding-top:12px;font-size:12px;color:#4b5563}
+  .status{font-weight:800;color:#087443}
+  @media(max-width:700px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.receipt-area{grid-column:auto}}
+  @media print{
+    body{background:#fff}
+    .wrap{margin:0;padding:0;max-width:none}
+    .header,.grid > *:not(.receipt-area){display:none!important}
+    .grid{display:block;padding:0;box-shadow:none}
+    .receipt-area{border:0;padding:0}
+    .receipt{max-width:none;border:2px solid #000;padding:20px}
+    .no-print{display:none!important}
+    @page{size:A4;margin:15mm}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header no-print">
+    <h1>JKPDD Payment Receipt Generator</h1>
+    <p>Enter the payment details and print a customer acknowledgement receipt.</p>
+  </div>
+
+  <div class="grid">
+    <div class="field">
+      <label for="cafe">Cyber Café / Service Centre Name</label>
+      <input id="cafe" placeholder="Enter your cyber café name">
+    </div>
+
+    <div class="field">
+      <label for="phone">Contact Number</label>
+      <input id="phone" placeholder="Enter contact number">
+    </div>
+
+    <div class="field">
+      <label for="customer">Customer Name</label>
+      <input id="customer" placeholder="Customer name">
+    </div>
+
+    <div class="field">
+      <label for="consumer">JKPDD Consumer Number</label>
+      <input id="consumer" placeholder="Consumer number">
+    </div>
+
+    <div class="field">
+      <label for="amount">Amount Paid (₹)</label>
+      <input id="amount" type="number" min="0" step="0.01" placeholder="0.00">
+    </div>
+
+    <div class="field">
+      <label for="balance">Balance Remaining (₹)</label>
+      <input id="balance" type="number" step="0.01" placeholder="0.00 or -">
+    </div>
+
+    <div class="field">
+      <label for="date">Payment Date & Time</label>
+      <input id="date" type="datetime-local">
+    </div>
+
+    <div class="field">
+      <label for="transaction">Transaction / Reference ID</label>
+      <input id="transaction" placeholder="Transaction ID / UTR / Reference No.">
+    </div>
+
+    <div class="field">
+      <label for="method">Payment Mode</label>
+      <select id="method">
+        <option>UPI</option>
+        <option>Debit/Credit Card</option>
+        <option>Net Banking</option>
+        <option>Other</option>
+      </select>
+    </div>
+
+    <div class="full buttons no-print">
+      <button class="primary" onclick="generate()">Generate Receipt</button>
+      <button class="secondary" type="button" onclick="printReceipt()">Print Receipt</button>
+      <button class="danger" onclick="clearForm()">Clear</button>
+    </div>
+
+    <div class="receipt-area">
+      <div class="receipt" id="receipt">
+        <div class="receipt-head">
+          <div class="department">JAMMU AND KASHMIR POWER DEVELOPMENT DEPARTMENT</div>
+          <h2 id="rCafe">YOUR CYBER CAFÉ</h2>
+          <div class="small" id="rPhone">Contact: —</div>
+          <div class="small">CUSTOMER PAYMENT ACKNOWLEDGEMENT</div>
+        </div>
+
+        <div class="success">✓ PAYMENT SUCCESSFUL</div>
+
+        <table>
+          <tr><td>Receipt No.</td><td id="rReceipt">—</td></tr>
+          <tr><td>Customer Name</td><td id="rCustomer">—</td></tr>
+          <tr><td>JKPDD Consumer Number</td><td id="rConsumer">—</td></tr>
+          <tr><td>Amount Paid</td><td class="amount" id="rAmount">₹0.00</td></tr>
+          <tr><td>Balance Remaining</td><td id="rBalance">—</td></tr>
+          <tr><td>Payment Date & Time</td><td id="rDate">—</td></tr>
+          <tr><td>Payment Mode</td><td id="rMethod">—</td></tr>
+          <tr><td>Transaction / Reference ID</td><td id="rTransaction">—</td></tr>
+          <tr><td>Payment Status</td><td class="status" id="rStatus">SUCCESSFUL / PAID</td></tr>
+        </table>
+
+        <div class="note">
+          <strong>Important:</strong> This is a customer payment acknowledgement issued by the
+          Cyber Café/Service Centre. It is not an official JKPDD receipt. The transaction/reference
+          ID above should be retained by the customer for payment verification.
+        </div>
+
+        <div class="footer">
+          Payment made on behalf of the customer through the online electricity bill payment facility.
+          <br>Thank you for using our service.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function pad(n){return String(n).padStart(2,'0')}
+
+function setNow(){
+  const d=new Date();
+  const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);
+  document.getElementById('date').value=local.toISOString().slice(0,16);
+}
+setNow();
+
+function makeReceiptNo(){
+  const d=new Date();
+  return 'RCP-' + d.getFullYear() +
+    pad(d.getMonth()+1) + pad(d.getDate()) + '-' +
+    pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+}
+
+function esc(value){
+  return String(value || '—').replace(/[&<>"']/g, m => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
+  }[m]));
+}
+
+function generate(){
+  const cafe=document.getElementById('cafe').value.trim();
+  const phone=document.getElementById('phone').value.trim();
+  const customer=document.getElementById('customer').value.trim();
+  const consumer=document.getElementById('consumer').value.trim();
+  const amount=document.getElementById('amount').value;
+  const balance=document.getElementById('balance').value.trim();
+  const date=document.getElementById('date').value;
+  const transaction=document.getElementById('transaction').value.trim();
+  const method=document.getElementById('method').value;
+
+  if(!customer || !consumer || !amount || !transaction){
+    alert('Please enter Customer Name, Consumer Number, Amount Paid and Transaction/Reference ID.');
+    return false;
+  }
+
+  document.getElementById('rCafe').textContent=cafe || 'YOUR CYBER CAFÉ';
+  document.getElementById('rPhone').textContent='Contact: ' + (phone || '—');
+  document.getElementById('rReceipt').textContent=makeReceiptNo();
+  document.getElementById('rCustomer').textContent=customer;
+  document.getElementById('rConsumer').textContent=consumer;
+  document.getElementById('rAmount').textContent='₹' + Number(amount).toLocaleString('en-IN',{minimumFractionDigits:2});
+  document.getElementById('rBalance').textContent = balance === '' ? '—' :
+    (balance === '-' ? '-' : '₹' + Number(balance).toLocaleString('en-IN',{minimumFractionDigits:2}));
+  document.getElementById('rDate').textContent=date ? new Date(date).toLocaleString('en-IN') : '—';
+  document.getElementById('rMethod').textContent=method;
+  document.getElementById('rTransaction').textContent=transaction;
+  document.getElementById('rStatus').textContent='SUCCESSFUL / PAID';
+  
+  return true;
+}
+
+function printReceipt(){
+  // First, check if all required fields are filled
+  const customer=document.getElementById('customer').value.trim();
+  const consumer=document.getElementById('consumer').value.trim();
+  const amount=document.getElementById('amount').value;
+  const transaction=document.getElementById('transaction').value.trim();
+  
+  if(!customer || !consumer || !amount || !transaction){
+    alert('Please fill in all required fields (Customer Name, Consumer Number, Amount Paid and Transaction/Reference ID) before printing.');
+    return;
+  }
+  
+  // Generate the receipt
+  generate();
+  
+  // Give the browser a moment to render the receipt before opening print.
+  setTimeout(function(){
+    window.print();
+  }, 150);
+}
+
+function clearForm(){
+  ['cafe','phone','customer','consumer','amount','balance','transaction'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('method').value='UPI';
+  setNow();
+  document.getElementById('rCafe').textContent='YOUR CYBER CAFÉ';
+  document.getElementById('rPhone').textContent='Contact: —';
+  document.getElementById('rReceipt').textContent='—';
+  document.getElementById('rCustomer').textContent='—';
+  document.getElementById('rConsumer').textContent='—';
+  document.getElementById('rAmount').textContent='₹0.00';
+  document.getElementById('rBalance').textContent='—';
+  document.getElementById('rDate').textContent='—';
+  document.getElementById('rMethod').textContent='—';
+  document.getElementById('rTransaction').textContent='—';
+  document.getElementById('rStatus').textContent='SUCCESSFUL / PAID';
+}
+</script>
+</body>
+</html>
